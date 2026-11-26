@@ -217,6 +217,10 @@ class PopulatePartiesMixin:
                 if extra_party_id:
                     choices_kwargs["extra_party_ids"] = ([extra_party_id],)
 
+                if extra_party_id and "__" in extra_party_id:
+                    description_id = extra_party_id.split("__")[1]
+                    choices_kwargs["extra_description_ids"] = [description_id]
+
                 # Set the initial value of the select
                 self.initial[field_name][0] = extra_party_id
 
