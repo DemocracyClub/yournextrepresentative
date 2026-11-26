@@ -62,6 +62,7 @@ class PartyQuerySet(models.QuerySet):
         include_non_current=True,
         extra_party_ids=None,
         only_active_descriptions=False,
+        extra_description_ids=None,
     ):
         # For various reasons, we've found it's best to order the
         # parties by those that have the most candidates - this means
@@ -98,7 +99,13 @@ class PartyQuerySet(models.QuerySet):
             descriptions_qs = PartyDescription.objects.all()
 
             if only_active_descriptions:
-                descriptions_qs = descriptions_qs.filter(active=True)
+                # Descriptions in extra_description_ids are kept even if
+                # inactive, so a form can still show inactive descriptions
+                # assigned some other way
+                description_filter = models.Q(active=True)
+                if extra_description_ids:
+                    description_filter |= models.Q(pk__in=extra_description_ids)
+                descriptions_qs = descriptions_qs.filter(description_filter)
 
             parties_current_qs = parties_current_qs.prefetch_related(
                 Prefetch(
