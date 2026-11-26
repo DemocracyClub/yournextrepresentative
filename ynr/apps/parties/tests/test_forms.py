@@ -334,3 +334,36 @@ class TestNewPersonFormDescriptionChoices(UK2015ExamplesMixin, TestCase):
         html = self.party_select_html(form)
         self.assertIn("Active description", html)
         self.assertIn("Inactive description", html)
+
+
+class TestPersonMembershipFormDescriptionChoices(UK2015ExamplesMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.set_description = PartyDescriptionFactory(
+            party=self.ld_party, description="Set description", active=False
+        )
+        PartyDescriptionFactory(
+            party=self.ld_party,
+            description="Other inactive description",
+            active=False,
+        )
+
+    def test_future_ballot_keeps_inactive_description_already_set(self):
+        membership = MembershipFactory(
+            ballot=self.dulwich_post_ballot,
+            person=PersonFactory(),
+            party=self.ld_party,
+            party_description=self.set_description,
+        )
+        form = PersonMembershipForm(instance=membership)
+        html = str(form["party_identifier"])
+        # The description already on the candidacy is offered and selected
+        self.assertInHTML(
+            f"""
+            <option value="PP90__{self.set_description.pk}" register="GB"
+                selected>Set description</option>
+            """,
+            html,
+        )
+        # Other inactive descriptions are still left out
+        self.assertNotIn("Other inactive description", html)
