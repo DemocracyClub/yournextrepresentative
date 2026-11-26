@@ -358,6 +358,41 @@ class TestPartyChoices(
             {"label": "Liberal Democrats", "register": "GB"},
         )
 
+    def test_inactive_description_kept_when_in_extra_description_ids(self):
+        PartyDescriptionFactory(
+            party=self.ld_party, description="Scottish Liberal Democrats"
+        )
+        set_description = PartyDescriptionFactory(
+            party=self.ld_party,
+            description="Liberal Democrat Focus Team",
+            active=False,
+        )
+        PartyDescriptionFactory(
+            party=self.ld_party,
+            description="Liberal Democrats Winning Here",
+            active=False,
+        )
+        party_choices = dict(
+            Party.objects.register("GB").party_choices(
+                only_active_descriptions=True,
+                extra_description_ids=[set_description.pk],
+            )
+        )
+        self.assertEqual(
+            party_choices["Liberal Democrats"],
+            [
+                ("PP90", {"label": "Liberal Democrats", "register": "GB"}),
+                (
+                    "PP90",
+                    {"label": "Scottish Liberal Democrats", "register": "GB"},
+                ),
+                (
+                    "PP90",
+                    {"label": "Liberal Democrat Focus Team", "register": "GB"},
+                ),
+            ],
+        )
+
     def _create_active_and_inactive_descriptions(self):
         for party in (self.ld_party, self.labour_party, self.green_party):
             PartyDescriptionFactory(party=party, description="Active")
