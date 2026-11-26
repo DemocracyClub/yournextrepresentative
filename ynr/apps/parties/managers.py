@@ -169,6 +169,7 @@ class PartyQuerySet(models.QuerySet):
         register=None,
         extra_party_ids=None,
         only_active_descriptions=False,
+        extra_description_ids=None,
     ):
         qs = self
         if register:
@@ -180,4 +181,5 @@ class PartyQuerySet(models.QuerySet):
             include_description_ids=True,
             extra_party_ids=extra_party_ids,
             only_active_descriptions=only_active_descriptions,
+            extra_description_ids=extra_description_ids,
         )
