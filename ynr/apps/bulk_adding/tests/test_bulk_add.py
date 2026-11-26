@@ -807,6 +807,34 @@ class TestBulkAdding(TestUserMixin, UK2015ExamplesMixin, WebTest):
         self.assertIn(f"PP90__{active.pk}", values)
         self.assertIn(f"PP90__{inactive.pk}", values)
 
+    def test_party_choices_keep_inactive_description_in_initial_data(self):
+        active, inactive = self._create_active_and_inactive_descriptions()
+        other_inactive = PartyDescriptionFactory(
+            party=self.ld_party,
+            description="Other inactive description",
+            active=False,
+        )
+        raw_people = RawPeople.objects.create(
+            ballot=self.dulwich_post_ballot,
+            textract_data=[
+                {"name": "Bart", "party_id": "PP52"},
+                {
+                    "name": "Lisa",
+                    "party_id": "PP90",
+                    "description_id": inactive.pk,
+                },
+            ],
+            source_type=RawPeople.SOURCE_PARSED_PDF,
+        )
+        kwargs = {"ballot": self.dulwich_post_ballot}
+        kwargs.update(raw_people.as_form_kwargs())
+        formset = BulkAddFormSet(**kwargs)
+        self.assertEqual(formset.initial_description_ids, [str(inactive.pk)])
+        values = party_choice_values(formset.parties)
+        self.assertIn(f"PP90__{active.pk}", values)
+        self.assertIn(f"PP90__{inactive.pk}", values)
+        self.assertNotIn(f"PP90__{other_inactive.pk}", values)
+
     def test_delete_parsed_raw_people(self):
         """
         Check that if a ballot has parsed raw people, user is able to delete them
