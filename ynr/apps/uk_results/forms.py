@@ -4,11 +4,11 @@ from candidates.models import LoggedAction
 from candidates.models.db import ActionType
 from candidates.views.version_data import get_client_ip
 from django import forms
-from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models.functions import Coalesce
 from uk_results.helpers import RecordBallotResultsHelper
 from utils.db import LastWord, NullIfBlank
+from utils.url import clean_modgov_url
 from utils.widgets import DCIntegerInput, DCPercentageInput
 
 from .models import CandidateResult, ResultSet
@@ -106,10 +106,7 @@ class ResultSetForm(forms.ModelForm):
             yield (self[field], self[tied_vote_field_name])
 
     def clean_source(self):
-        source_field = self.cleaned_data["source"]
-        if len(source_field) > 2000:
-            raise ValidationError("Source must be less than 2,000 characters")
-        return source_field
+        return clean_modgov_url(self.cleaned_data["source"])
 
     def clean(self):
         """

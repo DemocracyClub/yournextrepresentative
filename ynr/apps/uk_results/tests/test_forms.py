@@ -184,7 +184,7 @@ class TestResultSetForm(TestUserMixin, UK2015ExamplesMixin, WebTest, TestCase):
     def test_results_with_very_long_source(self):
         # Try with an acceptable source
         votes = 10
-        source = "x" * 1998
+        source = "x" * 800
         cleaned_data = {"source": source}
         for candidate in self.candidacies:
             cleaned_data[f"memberships_{candidate.person.pk}"] = votes
@@ -208,7 +208,11 @@ class TestResultSetForm(TestUserMixin, UK2015ExamplesMixin, WebTest, TestCase):
         self.assertFalse(form.is_valid())
         self.assertEqual(
             form.errors,
-            {"source": ["Source must be less than 2,000 characters"]},
+            {
+                "source": [
+                    "Ensure this value has at most 800 characters (it has 3000)."
+                ]
+            },
         )
 
     def test_get_candidate_rank(self):

@@ -6,6 +6,7 @@ from django.db.models import JSONField, OuterRef, Subquery
 from django_extensions.db.models import TimeStampedModel
 from popolo.models import Membership
 from uk_results.utils import calculate_turnout_percentage
+from utils.url import clean_modgov_url
 
 
 class ResultSet(TimeStampedModel):
@@ -27,7 +28,7 @@ class ResultSet(TimeStampedModel):
     total_electorate = models.PositiveIntegerField(
         verbose_name="Total Electorate", null=True, blank=True
     )
-    source = models.TextField(null=True)
+    source = models.TextField(max_length=800, null=True)
 
     user = models.ForeignKey(
         "auth.User",
@@ -134,6 +135,7 @@ class ResultSet(TimeStampedModel):
 
     def save(self, **kwargs):
         self.set_turnout_percentage()
+        self.source = clean_modgov_url(self.source)
         return super().save(**kwargs)
 
 
