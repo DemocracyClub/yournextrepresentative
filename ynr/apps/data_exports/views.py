@@ -94,6 +94,8 @@ class DataCustomBuilderView(DataFilterMixin, TemplateView):
 
 
 class DataExportView(DataFilterMixin, View):
+    MAX_FILENAME_LENGTH = 100
+
     def should_block(self, request):
         # block this one very specific query
         # https://app.asana.com/1/1204880536137786/project/1204880927741389/task/1210132746447867?focus=true
@@ -116,9 +118,15 @@ class DataExportView(DataFilterMixin, View):
         file_str = slugify(
             "__".join(f"{key}_{value}" for key, value in filename_dict.items())
         )
-        headers = {
-            "Content-Disposition": f'attachment; filename="dc-candidates-{file_str}-{date_str}.csv"'
-        }
+        prefix = "dc-candidates-"
+        suffix = f"-{date_str}.csv"
+        # Truncate the variable part so the date and extension are preserved
+        max_file_str_length = (
+            self.MAX_FILENAME_LENGTH - len(prefix) - len(suffix)
+        )
+        file_str = file_str[:max_file_str_length].rstrip("-_")
+        filename = f"{prefix}{file_str}{suffix}"
+        headers = {"Content-Disposition": f'attachment; filename="{filename}"'}
 
         user = request.user if request.user.is_authenticated else None
         CSVDownloadLog.objects.create(user=user, query_params=request.GET)

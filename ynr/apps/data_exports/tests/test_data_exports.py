@@ -41,6 +41,13 @@ class TestMaterializedMemberships(UK2015ExamplesMixin, TestCase):
         )
         self.assertEqual(CSVDownloadLog.objects.count(), 1)
 
+    def test_filename_length_limited(self):
+        req = self.client.get(csv_url({"ballot_paper_id": "a" * 300}))
+        filename = req.headers["Content-Disposition"].split('"')[1]
+        self.assertLessEqual(len(filename), 100)
+        self.assertTrue(filename.startswith("dc-candidates-"))
+        self.assertTrue(filename.endswith(".csv"))
+
     def test_extra_fields_show_in_export(self):
         req = self.client.get(csv_url({"extra_fields": "votes_cast"}))
         csv_data = csv_to_dicts(req.getvalue())
