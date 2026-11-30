@@ -4,9 +4,11 @@ from urllib.parse import unquote, urlparse
 import boto3
 from django.conf import settings
 from django.core.management.base import BaseCommand
+from moderation_queue.models import QueuedImage
 from people.api.next.serializers import PersonSerializer
 from people.models import Person
 from sorl.thumbnail import default as sorl_default
+from sorl.thumbnail import get_thumbnail
 from sorl.thumbnail.base import ThumbnailBackend
 from sorl.thumbnail.images import ImageFile
 
@@ -74,6 +76,16 @@ class Command(BaseCommand):
                     # Ignores non-thumbnail URLs such as the static blank-person image
                     if key and key.startswith(CACHE_PREFIX):
                         keep.add(key)
+
+            for queued_image in QueuedImage.objects.filter(
+                decision="undecided"
+            ).iterator():
+                if not queued_image.image:
+                    continue
+                url = get_thumbnail(queued_image.image, "x100").url
+                key = self.url_to_key(url)
+                if key and key.startswith(CACHE_PREFIX):
+                    keep.add(key)
 
         return keep
 
