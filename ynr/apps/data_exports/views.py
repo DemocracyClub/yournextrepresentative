@@ -169,7 +169,11 @@ def reverse_with_query_params(view_name, query_params, extra: Dict = None):
 
 
 def get_download_url(query_params):
-    allowed_params = {*MaterializedMembershipFilter.base_filters, "format"}
+    allowed_params = {
+        *MaterializedMembershipFilter.base_filters,
+        "format",
+        "extra_fields",
+    }
     query_params = query_params.copy()
     for key in list(query_params.keys()):
         if key not in allowed_params:

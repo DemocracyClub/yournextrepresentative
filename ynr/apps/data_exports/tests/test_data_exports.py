@@ -313,6 +313,15 @@ class TestGetDownloadURL(SimpleTestCase):
             url, f"{reverse('data_export')}?party_id=PP52&party_id=PP53"
         )
 
+    def test_extra_fields_multi_value_kept(self):
+        url = get_download_url(
+            QueryDict("extra_fields=email&extra_fields=image&page=2")
+        )
+        self.assertEqual(
+            url,
+            f"{reverse('data_export')}?extra_fields=email&extra_fields=image",
+        )
+
     def test_original_query_params_not_mutated(self):
         query_params = QueryDict("election_id=parl.2024-07-04&page=2")
         get_download_url(query_params)
