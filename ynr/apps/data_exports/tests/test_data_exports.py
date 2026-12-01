@@ -41,6 +41,13 @@ class TestMaterializedMemberships(UK2015ExamplesMixin, TestCase):
         )
         self.assertEqual(CSVDownloadLog.objects.count(), 1)
 
+    def test_filename_length_limited(self):
+        req = self.client.get(csv_url({"ballot_paper_id": "a" * 300}))
+        filename = req.headers["Content-Disposition"].split('"')[1]
+        self.assertLessEqual(len(filename), 100)
+        self.assertTrue(filename.startswith("dc-candidates-"))
+        self.assertTrue(filename.endswith(".csv"))
+
     def test_extra_fields_show_in_export(self):
         req = self.client.get(csv_url({"extra_fields": "votes_cast"}))
         csv_data = csv_to_dicts(req.getvalue())
@@ -312,6 +319,25 @@ class TestGetDownloadURL(SimpleTestCase):
         self.assertEqual(
             url, f"{reverse('data_export')}?party_id=PP52&party_id=PP53"
         )
+
+    def test_extra_fields_multi_value_kept(self):
+        url = get_download_url(
+            QueryDict("extra_fields=email&extra_fields=image&page=2")
+        )
+        self.assertEqual(
+            url,
+            f"{reverse('data_export')}?extra_fields=email&extra_fields=image",
+        )
+
+    def test_filter_on_extra_field_kept(self):
+        url = get_download_url(QueryDict("extra_fields=email&has_email=True"))
+        self.assertEqual(
+            url, f"{reverse('data_export')}?extra_fields=email&has_email=True"
+        )
+
+    def test_empty_params_stripped(self):
+        url = get_download_url(QueryDict("election_id=&party_id=PP52"))
+        self.assertEqual(url, f"{reverse('data_export')}?party_id=PP52")
 
     def test_original_query_params_not_mutated(self):
         query_params = QueryDict("election_id=parl.2024-07-04&page=2")
