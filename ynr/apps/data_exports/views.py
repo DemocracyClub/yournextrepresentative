@@ -15,7 +15,6 @@ from django.views.generic import CreateView, TemplateView
 
 from .csv_fields import csv_fields, get_core_fieldnames
 from .filters import (
-    MaterializedMembershipFilter,
     create_materialized_membership_filter,
 )
 from .forms import AdditionalFieldsForm, CSVDownloadReasonForm, grouped_choices
@@ -177,10 +176,12 @@ def reverse_with_query_params(view_name, query_params, extra: Dict = None):
 
 
 def get_download_url(query_params):
+    filter_class = create_materialized_membership_filter(csv_fields.items())
     allowed_params = {
-        *MaterializedMembershipFilter.base_filters,
+        *filter_class.base_filters,
+        *AdditionalFieldsForm().fields,
         "format",
-        "extra_fields",
+        "field_group",
     }
     query_params = query_params.copy()
     for key in list(query_params.keys()):
