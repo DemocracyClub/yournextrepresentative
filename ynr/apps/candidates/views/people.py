@@ -365,6 +365,9 @@ class MergePeopleView(GroupRequiredMixin, TemplateView, MergePeopleMixin):
                         },
                     )
                 )
+            except InvalidMergeError as e:
+                context["error_message"] = e
+                return self.render_to_response(context)
 
         # And redirect to the primary person with the merged data:
         return HttpResponseRedirect(merged_person.get_absolute_url())
