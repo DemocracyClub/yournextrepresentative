@@ -3,6 +3,7 @@ from django.db import models
 from elections.models import Election
 from people.models import PersonImage
 from popolo.models import Post
+from utils.url import clean_modgov_url
 
 
 class ResultEvent(models.Model):
@@ -20,12 +21,16 @@ class ResultEvent(models.Model):
         Post, blank=True, null=True, on_delete=models.CASCADE
     )
     winner_party = models.ForeignKey("parties.Party", on_delete=models.CASCADE)
-    source = models.CharField(max_length=2000)
+    source = models.CharField(max_length=800)
     user = models.ForeignKey(
         User, blank=True, null=True, on_delete=models.CASCADE
     )
     parlparse_id = models.CharField(blank=True, null=True, max_length=256)
     retraction = models.BooleanField(default=False)
+
+    def save(self, *args, **kwargs):
+        self.source = clean_modgov_url(self.source)
+        super().save(*args, **kwargs)
 
     @property
     def short_post_name(self):
