@@ -184,6 +184,8 @@ def get_download_url(query_params):
     }
     query_params = query_params.copy()
     for key in list(query_params.keys()):
+        if not query_params[key]:
+            del query_params[key]
         if key not in allowed_params:
             del query_params[key]
     return reverse_with_query_params("data_export", query_params)
