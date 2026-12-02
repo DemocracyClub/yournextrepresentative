@@ -637,18 +637,20 @@ class TestMergePeopleView(TestUserMixin, UK2015ExamplesMixin, WebTest):
             ballot=other_local_post.ballot_set.get(),
         )
 
-        response = self.app.get(
-            "/person/{}/".format(2009), user=self.user_who_can_merge
+        # The suggestion page doesn't offer a Merge button for this pairing.
+        # But the merge view could still be reached if the merge suggestion is made
+        # before the conflicting memberships are made.
+        # This tests the 500 by POSTing directly to the merge view.
+        # Get the update page just to get the CSRF token:
+        self.app.get("/person/2009/update", user=self.user_who_can_merge)
+        response = self.app.post(
+            "/person/2009/merge",
+            params={
+                "csrfmiddlewaretoken": self.app.cookies["csrftoken"],
+                "other_person": "2007",
+            },
+            user=self.user_who_can_merge,
         )
-
-        # first submit suggestion form
-        suggestion_form = response.forms[SUGGESTION_FORM_ID]
-        suggestion_form["other_person"] = 2007
-        response = suggestion_form.submit()
-
-        # then directly merge
-        merge_form = response.forms[MERGE_FORM_ID]
-        response = merge_form.submit()
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(
