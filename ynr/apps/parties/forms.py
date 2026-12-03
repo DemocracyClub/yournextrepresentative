@@ -191,7 +191,7 @@ class PopulatePartiesMixin:
         if ballot is None:
             ballot = self.get_initial_ballot()
 
-        exclude_inactive_descriptions = (
+        only_active_descriptions = (
             ballot is not None and not ballot.election.in_past
         )
 
@@ -202,7 +202,7 @@ class PopulatePartiesMixin:
 
             choices_kwargs = {
                 "include_description_ids": True,
-                "exclude_inactive_descriptions": exclude_inactive_descriptions,
+                "only_active_descriptions": only_active_descriptions,
             }
             if field_name in self.initial:
                 initial_for_field = self.initial[field_name]
