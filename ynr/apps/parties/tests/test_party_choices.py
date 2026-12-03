@@ -334,6 +334,30 @@ class TestPartyChoices(
             {"label": "Liberal Democrats", "register": "GB"},
         )
 
+    def test_extra_party_is_always_included(self):
+        # passes in an extra_party_ids list which includes a party with
+        # no current candidates and no active descriptions.
+        # Then assert that party still appears in the list as a non-group
+        self.ld_party.current_candidates = 0 # Make sure there are no candidates
+        self.ld_party.save()
+        PartyDescriptionFactory(
+            party=self.ld_party,
+            description="Liberal Democrat Focus Team",
+            active=False,
+        )
+        party_choices = dict(
+            Party.objects.register("GB").party_choices(
+                include_non_current=False, # excludes parties with no candidates
+                extra_party_ids=[self.ld_party.ec_id],
+                only_active_descriptions=True,
+            )
+        )
+        self.assertNotIn("Liberal Democrats", party_choices)
+        self.assertEqual(
+            party_choices[self.ld_party.ec_id],
+            {"label": "Liberal Democrats", "register": "GB"},
+        )
+
     def _create_active_and_inactive_descriptions(self):
         for party in (self.ld_party, self.labour_party, self.green_party):
             PartyDescriptionFactory(party=party, description="Active")
