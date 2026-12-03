@@ -86,9 +86,15 @@ class BaseBulkAddFormSet(forms.BaseFormSet):
 class BulkAddFormSet(BaseBulkAddFormSet):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.parties = Party.objects.register(
-            self.ballot.post.party_set.slug.upper()
-        ).default_party_choices(extra_party_ids=self.initial_party_ids)
+        self.parties = (
+            Party.objects.register(self.ballot.post.party_set.slug.upper())
+            .active_for_date(self.ballot.election.election_date)
+            .default_party_choices(
+                extra_party_ids=self.initial_party_ids,
+                only_active_descriptions=not self.ballot.election.in_past,
+                extra_description_ids=self.initial_description_ids,
+            )
+        )
         self.previous_party_affiliations_choices = (
             self.get_previous_party_affiliations_choices()
         )
@@ -134,6 +140,21 @@ class BulkAddFormSet(BaseBulkAddFormSet):
         if self.initial is None:
             return []
         return [d.get("party")[0].split("__")[0] for d in self.initial]
+
+    @property
+    def initial_description_ids(self):
+        """
+        Returns a list of any party description ID's that are included in
+        initial data, so they're offered even if they're inactive
+        """
+        if self.initial is None:
+            return []
+        description_ids = []
+        for d in self.initial:
+            party_id = d.get("party")[0]
+            if "__" in party_id:
+                description_ids.append(party_id.split("__")[1])
+        return description_ids
 
     def get_previous_party_affiliations_choices(self):
         """

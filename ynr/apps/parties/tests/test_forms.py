@@ -11,10 +11,10 @@ from parties.forms import (
     PreviousPartyAffiliationsField,
 )
 from parties.models import Party
-from parties.tests.factories import PartyFactory
+from parties.tests.factories import PartyDescriptionFactory, PartyFactory
 from parties.tests.fixtures import DefaultPartyFixtures
 from people.forms.fields import CurrentUnlockedBallotsField
-from people.forms.forms import PersonMembershipForm
+from people.forms.forms import NewPersonForm, PersonMembershipForm
 from people.tests.factories import PersonFactory
 from utils.widgets import ChoiceOptionWithContext
 
@@ -282,3 +282,88 @@ class TestPreviousPartyAffiliationsField(
         self.assertEqual(
             set(field.get_previous_party_affiliations_choices()), set(expected)
         )
+
+
+class TestNewPersonFormDescriptionChoices(UK2015ExamplesMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        PartyDescriptionFactory(
+            party=self.ld_party, description="Active description"
+        )
+        PartyDescriptionFactory(
+            party=self.ld_party,
+            description="Inactive description",
+            active=False,
+        )
+
+    def party_select_html(self, form):
+        return str(form["party_identifier"])
+
+    def test_future_ballot_id_excludes_inactive_descriptions(self):
+        # The ballot page passes the ballot_paper_id string
+        form = NewPersonForm(
+            initial={
+                "ballot_paper_id": self.dulwich_post_ballot.ballot_paper_id
+            }
+        )
+        html = self.party_select_html(form)
+        self.assertIn("Active description", html)
+        self.assertNotIn("Inactive description", html)
+
+    def test_future_ballot_object_excludes_inactive_descriptions(self):
+        # NewPersonView passes a Ballot object
+        form = NewPersonForm(
+            initial={"ballot_paper_id": self.dulwich_post_ballot}
+        )
+        html = self.party_select_html(form)
+        self.assertIn("Active description", html)
+        self.assertNotIn("Inactive description", html)
+
+    def test_past_ballot_includes_inactive_descriptions(self):
+        form = NewPersonForm(
+            initial={
+                "ballot_paper_id": self.dulwich_post_ballot_earlier.ballot_paper_id
+            }
+        )
+        html = self.party_select_html(form)
+        self.assertIn("Active description", html)
+        self.assertIn("Inactive description", html)
+
+    def test_no_ballot_includes_inactive_descriptions(self):
+        form = NewPersonForm()
+        html = self.party_select_html(form)
+        self.assertIn("Active description", html)
+        self.assertIn("Inactive description", html)
+
+
+class TestPersonMembershipFormDescriptionChoices(UK2015ExamplesMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.set_description = PartyDescriptionFactory(
+            party=self.ld_party, description="Set description", active=False
+        )
+        PartyDescriptionFactory(
+            party=self.ld_party,
+            description="Other inactive description",
+            active=False,
+        )
+
+    def test_future_ballot_keeps_inactive_description_already_set(self):
+        membership = MembershipFactory(
+            ballot=self.dulwich_post_ballot,
+            person=PersonFactory(),
+            party=self.ld_party,
+            party_description=self.set_description,
+        )
+        form = PersonMembershipForm(instance=membership)
+        html = str(form["party_identifier"])
+        # The description already on the candidacy is offered and selected
+        self.assertInHTML(
+            f"""
+            <option value="PP90__{self.set_description.pk}" register="GB"
+                selected>Set description (inactive)</option>
+            """,
+            html,
+        )
+        # Other inactive descriptions are still left out
+        self.assertNotIn("Other inactive description", html)
