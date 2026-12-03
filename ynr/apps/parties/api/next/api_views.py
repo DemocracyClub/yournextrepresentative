@@ -70,7 +70,7 @@ class AllPartiesJSONView(View):
         qs = ps.party_choices(
             exclude_deregistered=True,
             include_description_ids=True,
-            exclude_inactive_descriptions=True,
+            only_active_descriptions=True,
         )
 
         for party in qs:
