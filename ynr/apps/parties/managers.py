@@ -142,11 +142,14 @@ class PartyQuerySet(models.QuerySet):
                             party_id_str, description.pk
                         )
                     if not joint_text.search(description.description):
+                        label = description.description
+                        if not description.active:
+                            label = f"{label} (inactive)"
                         names.append(
                             (
                                 party_id_str,
                                 {
-                                    "label": description.description,
+                                    "label": label,
                                     "register": party.register or "all",
                                 },
                             )
