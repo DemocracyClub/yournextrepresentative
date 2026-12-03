@@ -361,7 +361,7 @@ class TestPersonMembershipFormDescriptionChoices(UK2015ExamplesMixin, TestCase):
         self.assertInHTML(
             f"""
             <option value="PP90__{self.set_description.pk}" register="GB"
-                selected>Set description</option>
+                selected>Set description (inactive)</option>
             """,
             html,
         )
