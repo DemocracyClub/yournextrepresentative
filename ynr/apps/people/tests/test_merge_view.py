@@ -615,6 +615,50 @@ class TestMergePeopleView(TestUserMixin, UK2015ExamplesMixin, WebTest):
             response, "The other person ID provided was invalid"
         )
 
+    def test_merge_people_standing_in_same_election_shows_error(self):
+        """
+        Two people standing in different ballots of the same election
+        can't be merged, because the merged person would be standing
+        twice in one election.
+        """
+        other_local_post = factories.PostFactory.create(
+            elections=(self.local_election,),
+            slug="other-local",
+            label="Other Local Ward",
+            party_set=self.gb_parties,
+            organization=self.local_council,
+        )
+        # Tessa Jowell (2009) is standing in self.local_ballot, so put
+        # Shane Collins (2007) in a different ballot of the same election
+        factories.MembershipFactory.create(
+            person=Person.objects.get(pk=2007),
+            post=other_local_post,
+            party=self.green_party,
+            ballot=other_local_post.ballot_set.get(),
+        )
+
+        # The suggestion page doesn't offer a Merge button for this pairing.
+        # But the merge view could still be reached if the merge suggestion is made
+        # before the conflicting memberships are made.
+        # This tests the 500 by POSTing directly to the merge view.
+        # Get the update page just to get the CSRF token:
+        self.app.get("/person/2009/update", user=self.user_who_can_merge)
+        response = self.app.post(
+            "/person/2009/merge",
+            params={
+                "csrfmiddlewaretoken": self.app.cookies["csrftoken"],
+                "other_person": "2007",
+            },
+            user=self.user_who_can_merge,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response,
+            "Merging would cause this person to be standing more than once in the same election",
+        )
+        self.assertEqual(Person.objects.count(), 2)
+
 
 class TestMergeViewFullyFrontEnd(TestUserMixin, UK2015ExamplesMixin, WebTest):
     def setUp(self):

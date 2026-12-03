@@ -1,4 +1,6 @@
 from candidates.tests.auth import TestUserMixin
+from candidates.tests.factories import MembershipFactory, PostFactory
+from candidates.tests.uk_examples import UK2015ExamplesMixin
 from candidates.views.people import (
     MERGE_FORM_ID,
     SUGGESTION_FORM_ID,
@@ -86,7 +88,9 @@ class TestDuplicatePersonViewUnitTests(TestUserMixin, TestCase):
                 assert kwargs["data"]["other_person"] == "2"
 
 
-class TestDuplicatePersonViewIntegrationTests(TestUserMixin, WebTest, TestCase):
+class TestDuplicatePersonViewIntegrationTests(
+    TestUserMixin, UK2015ExamplesMixin, WebTest, TestCase
+):
     def setUp(self):
         super().setUp()
         self.person = PersonFactory()
@@ -161,3 +165,44 @@ class TestDuplicatePersonViewIntegrationTests(TestUserMixin, WebTest, TestCase):
         # we're allowed to suggest the same person again
         # if the first one was rejected
         assert DuplicateSuggestion.objects.count() == 2
+
+    def test_same_election_different_ballot_conflict(self):
+        """
+        People on different ballots in the same election can't be
+        suggested as duplicates.
+        Make sure we have some error text, and the suggestion/merge
+        forms don't appear
+        """
+        other_local_post = PostFactory.create(
+            elections=(self.local_election,),
+            slug="other-local",
+            label="Other Local Ward",
+            party_set=self.gb_parties,
+            organization=self.local_council,
+        )
+        MembershipFactory(
+            person=self.person,
+            post=self.local_post,
+            ballot=self.local_ballot,
+            party=self.green_party,
+        )
+        MembershipFactory(
+            person=self.other_person,
+            post=other_local_post,
+            ballot=other_local_post.ballot_set.get(),
+            party=self.green_party,
+        )
+        url = reverse(
+            viewname="person-duplicate", kwargs={"person_id": self.person.pk}
+        )
+
+        response = self.app.get(
+            f"{url}?other_person={self.other_person.pk}",
+            user=self.user_who_can_merge,
+        )
+
+        assert SUGGESTION_FORM_ID not in response.forms
+        assert MERGE_FORM_ID not in response.forms
+        self.assertContains(response, "can&#x27;t be suggested as duplicates")
+        self.assertContains(response, "Shepway South Ward")
+        self.assertContains(response, "Other Local Ward")
