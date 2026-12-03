@@ -91,7 +91,7 @@ class BulkAddFormSet(BaseBulkAddFormSet):
             .active_for_date(self.ballot.election.election_date)
             .default_party_choices(
                 extra_party_ids=self.initial_party_ids,
-                exclude_inactive_descriptions=not self.ballot.election.in_past,
+                only_active_descriptions=not self.ballot.election.in_past,
             )
         )
         self.previous_party_affiliations_choices = (

@@ -789,7 +789,7 @@ class TestBulkAdding(TestUserMixin, UK2015ExamplesMixin, WebTest):
         )
         return active, inactive
 
-    def test_party_choices_exclude_inactive_descriptions_for_future_ballot(
+    def test_party_choices_only_active_descriptions_for_future_ballot(
         self,
     ):
         active, inactive = self._create_active_and_inactive_descriptions()

@@ -161,7 +161,7 @@ class PartyQuerySet(models.QuerySet):
         self,
         register=None,
         extra_party_ids=None,
-        exclude_inactive_descriptions=False,
+        only_active_descriptions=False,
     ):
         qs = self
         if register:
@@ -172,5 +172,5 @@ class PartyQuerySet(models.QuerySet):
             exclude_deregistered=True,
             include_description_ids=True,
             extra_party_ids=extra_party_ids,
-            exclude_inactive_descriptions=exclude_inactive_descriptions,
+            only_active_descriptions=only_active_descriptions,
         )
