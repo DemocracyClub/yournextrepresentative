@@ -312,7 +312,10 @@ class TestPartyChoices(
                 ("PP90", {"label": "Liberal Democrats", "register": "GB"}),
                 (
                     "PP90",
-                    {"label": "Liberal Democrat Focus Team", "register": "GB"},
+                    {
+                        "label": "Liberal Democrat Focus Team (inactive)",
+                        "register": "GB",
+                    },
                 ),
             ],
         )
@@ -388,7 +391,10 @@ class TestPartyChoices(
                 ),
                 (
                     "PP90",
-                    {"label": "Liberal Democrat Focus Team", "register": "GB"},
+                    {
+                        "label": "Liberal Democrat Focus Team (inactive)",
+                        "register": "GB",
+                    },
                 ),
             ],
         )
