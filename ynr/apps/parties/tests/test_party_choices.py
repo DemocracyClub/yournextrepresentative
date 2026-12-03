@@ -285,7 +285,7 @@ class TestPartyChoices(
         )
         party_choices = dict(
             Party.objects.register("GB").party_choices(
-                exclude_inactive_descriptions=True
+                only_active_descriptions=True
             )
         )
         self.assertEqual(
@@ -325,7 +325,7 @@ class TestPartyChoices(
         )
         party_choices = dict(
             Party.objects.register("GB").party_choices(
-                exclude_inactive_descriptions=True
+                only_active_descriptions=True
             )
         )
         self.assertNotIn("Liberal Democrats", party_choices)
@@ -347,7 +347,7 @@ class TestPartyChoices(
         self._create_active_and_inactive_descriptions()
         with self.assertNumQueries(2):
             Party.objects.register("GB").party_choices(
-                exclude_inactive_descriptions=True
+                only_active_descriptions=True
             )
 
     def test_all_descriptions_fetched_in_constant_number_of_queries(self):

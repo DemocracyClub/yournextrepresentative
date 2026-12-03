@@ -61,7 +61,7 @@ class PartyQuerySet(models.QuerySet):
         include_description_ids=False,
         include_non_current=True,
         extra_party_ids=None,
-        exclude_inactive_descriptions=False,
+        only_active_descriptions=False,
     ):
         # For various reasons, we've found it's best to order the
         # parties by those that have the most candidates - this means
@@ -97,7 +97,7 @@ class PartyQuerySet(models.QuerySet):
 
             descriptions_qs = PartyDescription.objects.all()
 
-            if exclude_inactive_descriptions:
+            if only_active_descriptions:
                 descriptions_qs = descriptions_qs.filter(active=True)
 
             parties_current_qs = parties_current_qs.prefetch_related(
