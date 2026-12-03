@@ -341,7 +341,9 @@ class TestPartyChoices(
         # passes in an extra_party_ids list which includes a party with
         # no current candidates and no active descriptions.
         # Then assert that party still appears in the list as a non-group
-        self.ld_party.current_candidates = 0 # Make sure there are no candidates
+        self.ld_party.current_candidates = (
+            0  # Make sure there are no candidates
+        )
         self.ld_party.save()
         PartyDescriptionFactory(
             party=self.ld_party,
@@ -350,7 +352,7 @@ class TestPartyChoices(
         )
         party_choices = dict(
             Party.objects.register("GB").party_choices(
-                include_non_current=False, # excludes parties with no candidates
+                include_non_current=False,  # excludes parties with no candidates
                 extra_party_ids=[self.ld_party.ec_id],
                 only_active_descriptions=True,
             )
