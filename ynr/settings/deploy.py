@@ -58,6 +58,7 @@ ACCOUNT_DEFAULT_HTTP_PROTOCOL = "https"
 CSRF_TRUSTED_ORIGINS = [
     f"https://{os.environ['FQDN']}",
 ]
+BASE_URL = f"https://{os.environ['FQDN']}"
 USE_X_FORWARDED_HOST = True
 
 STORAGES = {
