@@ -610,7 +610,9 @@ class YnrStack(Stack):
             protocol_policy=cloudfront.OriginProtocolPolicy.HTTP_ONLY,
             custom_headers={
                 "X-Forwarded-Host": fqdn,
-                "X-Forwarded-Proto": "https",
+                # The ALB overwrites X-Forwarded-Proto with the protocol of its
+                # own listener (http), so use a header the ALB leaves alone.
+                "X-Original-Forwarded-Proto": "https",
                 "X-ALB-Auth": self.alb_basic_auth_token,
             },
         )

@@ -53,7 +53,9 @@ LOGGING = {
 ADMINS = [("Dummy Admin", "dummy@example.com")]
 
 
-SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+# Set by CloudFront (see cdk/stack/ynr.py). We can't use X-Forwarded-Proto as
+# the ALB between CloudFront and the app overwrites it with "http".
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_ORIGINAL_FORWARDED_PROTO", "https")
 ACCOUNT_DEFAULT_HTTP_PROTOCOL = "https"
 CSRF_TRUSTED_ORIGINS = [
     f"https://{os.environ['FQDN']}",
