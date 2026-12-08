@@ -15,7 +15,6 @@ from django.views.generic import CreateView, TemplateView
 
 from .csv_fields import csv_fields, get_core_fieldnames
 from .filters import (
-    MaterializedMembershipFilter,
     create_materialized_membership_filter,
 )
 from .forms import AdditionalFieldsForm, CSVDownloadReasonForm, grouped_choices
@@ -94,6 +93,8 @@ class DataCustomBuilderView(DataFilterMixin, TemplateView):
 
 
 class DataExportView(DataFilterMixin, View):
+    MAX_FILENAME_LENGTH = 100
+
     def should_block(self, request):
         # block this one very specific query
         # https://app.asana.com/1/1204880536137786/project/1204880927741389/task/1210132746447867?focus=true
@@ -116,9 +117,15 @@ class DataExportView(DataFilterMixin, View):
         file_str = slugify(
             "__".join(f"{key}_{value}" for key, value in filename_dict.items())
         )
-        headers = {
-            "Content-Disposition": f'attachment; filename="dc-candidates-{file_str}-{date_str}.csv"'
-        }
+        prefix = "dc-candidates-"
+        suffix = f"-{date_str}.csv"
+        # Truncate the variable part so the date and extension are preserved
+        max_file_str_length = (
+            self.MAX_FILENAME_LENGTH - len(prefix) - len(suffix)
+        )
+        file_str = file_str[:max_file_str_length].rstrip("-_")
+        filename = f"{prefix}{file_str}{suffix}"
+        headers = {"Content-Disposition": f'attachment; filename="{filename}"'}
 
         user = request.user if request.user.is_authenticated else None
         CSVDownloadLog.objects.create(user=user, query_params=request.GET)
@@ -169,9 +176,17 @@ def reverse_with_query_params(view_name, query_params, extra: Dict = None):
 
 
 def get_download_url(query_params):
-    allowed_params = {*MaterializedMembershipFilter.base_filters, "format"}
+    filter_class = create_materialized_membership_filter(csv_fields.items())
+    allowed_params = {
+        *filter_class.base_filters,
+        *AdditionalFieldsForm().fields,
+        "format",
+        "field_group",
+    }
     query_params = query_params.copy()
     for key in list(query_params.keys()):
+        if not query_params[key]:
+            del query_params[key]
         if key not in allowed_params:
             del query_params[key]
     return reverse_with_query_params("data_export", query_params)
