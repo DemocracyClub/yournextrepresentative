@@ -20,6 +20,11 @@
     .recent-changes th:first-child {
       width: 10%;
     }
+    .recent-changes .recent-changes-source {
+      width: 15%;
+      /* unlike break-word, "anywhere" also reduces the cell's min-content width */
+      overflow-wrap: anywhere;
+    }
   </style>
   <aside class="ds-filter" aria-labelledby="filter-label" style="margin-bottom: 2em;">
     <div class="ds-filter-cluster">
@@ -88,7 +93,7 @@
 
           </td>
 
-          <td style="overflow: scroll; width: 15%">{{ action.source }}</td>
+          <td class="recent-changes-source">{{ action.source }}</td>
           <td>
             {% if action.flagged_reason %}
               <small style="display:inline-block;max-width:20ch;color:red;">⚠ {{ action.flagged_reason }}</small>
