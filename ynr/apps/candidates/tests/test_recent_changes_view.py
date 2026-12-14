@@ -1,6 +1,9 @@
+from datetime import timedelta
+
 import people.tests.factories
 from candidates.models import LoggedAction
 from candidates.models.db import ActionType
+from django.utils import timezone
 from django_webtest import WebTest
 
 from .auth import TestUserMixin
@@ -40,6 +43,56 @@ class TestRecentChangesView(TestUserMixin, WebTest):
         response = self.app.get("/recent-changes")
         table = response.html.find("table")
         self.assertEqual(5, len(table.find_all("tr")))
+
+
+class TestRecentChangesDateFilter(TestUserMixin, WebTest):
+    def setUp(self):
+        person = people.tests.factories.PersonFactory.create(
+            id=4455, name="Nancy Wheeler"
+        )
+        old_action = LoggedAction.objects.create(
+            user=self.user,
+            action_type=ActionType.PERSON_CREATE,
+            ip_address="127.0.0.1",
+            person=person,
+            popit_person_new_version="abc",
+            source="old source",
+        )
+        LoggedAction.objects.filter(pk=old_action.pk).update(
+            created=timezone.now() - timedelta(days=60)
+        )
+        LoggedAction.objects.create(
+            user=self.user,
+            action_type=ActionType.PERSON_CREATE,
+            ip_address="127.0.0.1",
+            person=person,
+            popit_person_new_version="def",
+            source="new source",
+        )
+
+    def test_defaults_to_last_month(self):
+        response = self.app.get("/recent-changes")
+        self.assertContains(response, "new source")
+        self.assertNotContains(response, "old source")
+        start_input = response.html.find("input", {"name": "start_date"})
+        end_input = response.html.find("input", {"name": "end_date"})
+        self.assertEqual(start_input["type"], "date")
+        self.assertEqual(end_input["value"], timezone.localdate().isoformat())
+
+    def test_explicit_date_range(self):
+        today = timezone.localdate()
+        start = (today - timedelta(days=90)).isoformat()
+        end = (today - timedelta(days=30)).isoformat()
+        response = self.app.get(
+            f"/recent-changes?start_date={start}&end_date={end}"
+        )
+        self.assertContains(response, "old source")
+        self.assertNotContains(response, "new source")
+
+    def test_empty_dates_remove_limit(self):
+        response = self.app.get("/recent-changes?start_date=&end_date=")
+        self.assertContains(response, "old source")
+        self.assertContains(response, "new source")
 
 
 class TestLoggedActionRecentChangesFilter(TestUserMixin, WebTest):

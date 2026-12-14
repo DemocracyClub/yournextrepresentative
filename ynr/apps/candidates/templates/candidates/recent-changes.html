@@ -37,7 +37,7 @@
       </ul>
     </div>
     <form>
-      <details {% if filter.data %}open=""{% endif %}>
+      <details {% if request.GET %}open=""{% endif %}>
         <summary>Advanced filters</summary>
         <div class="ds-advanced-filters">
           <div class="ds-filter-cluster">
