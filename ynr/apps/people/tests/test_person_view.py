@@ -221,9 +221,14 @@ class TestPersonViewDuplicateLinks(TestUserMixin, TestCase):
         for response in self.get_person_pages():
             self.assertNotContains(response, self.detail_url)
 
-    def test_anonymous_user_sees_no_link(self):
+    def test_duplicate_panel_hidden_when_logged_out(self):
         for response in self.get_person_pages():
-            self.assertNotContains(response, self.detail_url)
+            self.assertNotContains(response, "Is this a duplicate person?")
+
+    def test_duplicate_panel_shown_when_logged_in(self):
+        self.client.force_login(self.user)
+        for response in self.get_person_pages():
+            self.assertContains(response, "Is this a duplicate person?")
 
     def test_rejected_suggestion_not_linked(self):
         self.suggestion.status = DuplicateSuggestion.NOT_DUPLICATE
