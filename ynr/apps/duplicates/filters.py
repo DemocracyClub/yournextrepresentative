@@ -53,9 +53,18 @@ class DuplicateSuggestionFilter(django_filters.FilterSet):
         widget=DSLinkWidget,
     )
 
+    # Newest first is the default, applied by the view's base queryset
+    sort = django_filters.ChoiceFilter(
+        choices=[("newest", "Newest first"), ("oldest", "Oldest first")],
+        empty_label=None,
+        method="filter_sort",
+        label="Sort by",
+        widget=DSLinkWidget,
+    )
+
     class Meta:
         model = DuplicateSuggestion
-        fields = ["election_date", "current_election"]
+        fields = ["election_date", "current_election", "sort"]
 
     @staticmethod
     def _either_person_in(queryset, **membership_filters):
@@ -92,6 +101,11 @@ class DuplicateSuggestionFilter(django_filters.FilterSet):
             Q(person_id__in=current_person_ids)
             | Q(other_person_id__in=current_person_ids)
         )
+
+    def filter_sort(self, queryset, name, value):
+        if value == "oldest":
+            return queryset.order_by("created", "pk")
+        return queryset.order_by("-created", "-pk")
 
     @property
     def shortcuts(self):

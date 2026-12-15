@@ -156,6 +156,27 @@ class TestDuplicateSuggestionListFilters(TestUserMixin, TestCase):
             self.listed(election_date=self.old_date), {self.current, self.old}
         )
 
+    def test_sort(self):
+        def ordered(**params):
+            response = self.client.get(self.url, params)
+            return list(response.context["object_list"])
+
+        self.assertEqual(ordered(), [self.none, self.old, self.current])
+        self.assertEqual(
+            ordered(sort="newest"), [self.none, self.old, self.current]
+        )
+        self.assertEqual(
+            ordered(sort="oldest"), [self.current, self.old, self.none]
+        )
+
+    def test_sort_respects_filters(self):
+        response = self.client.get(
+            self.url, {"sort": "oldest", "election_date": self.old_date}
+        )
+        self.assertEqual(
+            list(response.context["object_list"]), [self.current, self.old]
+        )
+
     def test_filters_preserved_in_pagination(self):
         with patch.object(DuplicateSuggestionListView, "paginate_by", 1):
             response = self.client.get(

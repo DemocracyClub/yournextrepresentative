@@ -46,7 +46,7 @@ class DuplicateSuggestionListView(
     def get_queryset(self):
         self.filter_obj = DuplicateSuggestionFilter(
             data=self.request.GET,
-            queryset=super().get_queryset(),
+            queryset=super().get_queryset().order_by("-created", "-pk"),
             request=self.request,
         )
         return self.filter_obj.qs
