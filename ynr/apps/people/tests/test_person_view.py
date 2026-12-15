@@ -11,8 +11,10 @@ from candidates.tests.factories import (
 from candidates.tests.helpers import TmpMediaRootMixin
 from candidates.tests.uk_examples import UK2015ExamplesMixin
 from django.contrib.auth.models import Group
-from django.test import override_settings
+from django.test import TestCase, override_settings
+from django.urls import reverse
 from django_webtest import WebTest
+from duplicates.models import DuplicateSuggestion
 from moderation_queue.models import PHOTO_REVIEWERS_GROUP_NAME, QueuedImage
 from moderation_queue.tests.paths import EXAMPLE_IMAGE_FILENAME
 from parties.tests.factories import PartyFactory
@@ -187,4 +189,45 @@ class TestPersonView(PersonViewSharedTestsMixin):
         self.assertEqual(response.text.count(deselected_source), 1)
 
 
-#
+class TestPersonViewDuplicateLinks(TestUserMixin, TestCase):
+    def setUp(self):
+        self.person = PersonFactory()
+        self.other_person = PersonFactory()
+        self.suggestion = DuplicateSuggestion.objects.create(
+            person=self.person,
+            other_person=self.other_person,
+            user=self.user,
+            suggestion_reason="They look the same",
+        )
+        self.detail_url = reverse(
+            "duplicate-detail", kwargs={"pk": self.suggestion.pk}
+        )
+
+    def get_person_pages(self):
+        return [
+            self.client.get(
+                reverse("person-view", kwargs={"person_id": person.pk})
+            )
+            for person in (self.person, self.other_person)
+        ]
+
+    def test_trusted_user_sees_link_on_both_people(self):
+        self.client.force_login(self.user_who_can_merge)
+        for response in self.get_person_pages():
+            self.assertContains(response, self.detail_url)
+
+    def test_untrusted_user_sees_no_link(self):
+        self.client.force_login(self.user)
+        for response in self.get_person_pages():
+            self.assertNotContains(response, self.detail_url)
+
+    def test_anonymous_user_sees_no_link(self):
+        for response in self.get_person_pages():
+            self.assertNotContains(response, self.detail_url)
+
+    def test_rejected_suggestion_not_linked(self):
+        self.suggestion.status = DuplicateSuggestion.NOT_DUPLICATE
+        self.suggestion.save()
+        self.client.force_login(self.user_who_can_merge)
+        for response in self.get_person_pages():
+            self.assertNotContains(response, self.detail_url)
