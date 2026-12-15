@@ -1,8 +1,17 @@
 from django.urls import path
 
-from .views import DuplicateSuggestionListView, RejectSuggestion
+from .views import (
+    DuplicateSuggestionDetailView,
+    DuplicateSuggestionListView,
+    RejectSuggestion,
+)
 
 urlpatterns = [
+    path(
+        "<int:pk>/",
+        DuplicateSuggestionDetailView.as_view(),
+        name="duplicate-detail",
+    ),
     path(
         "<int:pk>/reject", RejectSuggestion.as_view(), name="duplicate-reject"
     ),
