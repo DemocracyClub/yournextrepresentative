@@ -40,6 +40,15 @@
       <details {% if request.GET %}open=""{% endif %}>
         <summary>Advanced filters</summary>
         <div class="ds-advanced-filters">
+          {% if filter.form.errors %}
+            <div class="form-errors" role="alert" style="color: red; margin-bottom: 1em;">
+              <ul>
+                {% for field_name, errors in filter.form.errors.items %}
+                  {% for error in errors %}<li>{{ error }}</li>{% endfor %}
+                {% endfor %}
+              </ul>
+            </div>
+          {% endif %}
           <div class="ds-filter-cluster">
 
             {% for field in filter.form %}

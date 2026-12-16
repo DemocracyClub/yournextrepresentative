@@ -54,6 +54,16 @@ class LoggedActionAPIFilter(django_filters.FilterSet):
     action_type = django_filters.MultipleChoiceFilter(choices=get_action_types)
 
 
+class RecentChangesFilterForm(forms.Form):
+    def clean(self):
+        cleaned_data = super().clean()
+        start_date = cleaned_data.get("start_date")
+        end_date = cleaned_data.get("end_date")
+        if start_date and end_date and end_date < start_date:
+            self.add_error("end_date", "End date can't be before start date")
+        return cleaned_data
+
+
 class LoggedActionRecentChangesFilter(django_filters.FilterSet):
     """
     For filtering the recent changes page
@@ -61,6 +71,7 @@ class LoggedActionRecentChangesFilter(django_filters.FilterSet):
 
     class Meta:
         model = LoggedAction
+        form = RecentChangesFilterForm
         fields = [
             "action_type",
             "version_fields",

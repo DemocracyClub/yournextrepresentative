@@ -94,6 +94,19 @@ class TestRecentChangesDateFilter(TestUserMixin, WebTest):
         self.assertContains(response, "old source")
         self.assertContains(response, "new source")
 
+    def test_end_date_before_start_date_is_invalid(self):
+        today = timezone.localdate()
+        start = today.isoformat()
+        end = (today - timedelta(days=5)).isoformat()
+        response = self.app.get(
+            f"/recent-changes?start_date={start}&end_date={end}"
+        )
+        self.assertContains(
+            response, "End date can&#x27;t be before start date"
+        )
+        self.assertNotContains(response, "new source")
+        self.assertNotContains(response, "old source")
+
 
 class TestLoggedActionRecentChangesFilter(TestUserMixin, WebTest):
     def setUp(self):
