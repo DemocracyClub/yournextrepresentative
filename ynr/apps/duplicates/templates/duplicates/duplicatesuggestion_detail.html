@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}Duplicate suggestion{% endblock title %}
+
+{% block content %}
+  <h1>Duplicate suggestion</h1>
+
+  {% include "duplicates/includes/_suggestion.html" %}
+
+  <p><a href="{% url 'duplicate-list' %}">&laquo; Back to all duplicate suggestions</a></p>
+
+  <script>
+    rejectButton = $('.reject-suggestion-button');
+    rejectButton.on('click', function(e){
+      $(this).hide()
+      $(this).siblings('.reject-suggestion-form').first().show()
+    });
+  </script>
+{% endblock content %}

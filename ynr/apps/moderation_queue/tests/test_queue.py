@@ -326,6 +326,25 @@ class PhotoReviewTests(UK2015ExamplesMixin, WebTest):
 
     @patch("moderation_queue.forms.send_mail")
     @override_settings(DEFAULT_FROM_EMAIL="admins@example.com")
+    def test_photo_review_message_escapes_person_name(self, mock_send_mail):
+        Person.objects.filter(pk=self.q1.person_id).update(
+            name="<script>alert(1)</script>"
+        )
+        review_url = reverse(
+            "photo-review", kwargs={"queued_image_id": self.q1.id}
+        )
+        review_page_response = self.app.get(review_url, user=self.test_reviewer)
+        form = review_page_response.forms["photo-review-form"]
+        form["decision"] = "undecided"
+        form["rejection_reason"] = "No clear source or copyright statement"
+        response = form.submit(user=self.test_reviewer).follow()
+        self.assertNotIn("<script>alert(1)</script>", response.text)
+        self.assertIn(
+            "&lt;script&gt;alert(1)&lt;/script&gt;</a>", response.text
+        )
+
+    @patch("moderation_queue.forms.send_mail")
+    @override_settings(DEFAULT_FROM_EMAIL="admins@example.com")
     def test_photo_review_upload_ignore_privileged(self, mock_send_mail):
         review_url = reverse(
             "photo-review", kwargs={"queued_image_id": self.q1.id}

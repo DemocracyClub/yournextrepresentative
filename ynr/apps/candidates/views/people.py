@@ -22,6 +22,7 @@ from django.views.generic import FormView, TemplateView, UpdateView, View
 from django.views.generic.detail import DetailView
 from duplicates.forms import DuplicateSuggestionForm
 from duplicates.helpers import get_previous_rejections
+from duplicates.models import DuplicateSuggestion
 from elections.mixins import ElectionMixin
 from elections.models import Election
 from elections.uk.forms import SelectBallotForm
@@ -125,6 +126,14 @@ class PersonView(TemplateView):
             self.request.user
         )
         context["SUGGESTION_FORM_ID"] = SUGGESTION_FORM_ID
+
+        if user_in_group(self.request.user, TRUSTED_TO_MERGE_GROUP_NAME):
+            context["open_duplicate_suggestions"] = (
+                DuplicateSuggestion.objects.open()
+                .for_person(self.person)
+                .select_related("person", "other_person")
+                .order_by("pk")
+            )
 
         return context
 
@@ -284,7 +293,7 @@ class DuplicatePersonView(LoginRequiredMixin, FormView, DetailView):
                 request=self.request,
                 level=messages.SUCCESS,
                 message=msg,
-                extra_tags="safe do-something-else",
+                extra_tags="do-something-else",
             )
             return HttpResponseRedirect(self.object.get_absolute_url())
 
@@ -525,7 +534,7 @@ class UpdatePersonView(LoginRequiredMixin, ProcessInlineFormsMixin, UpdateView):
                 self.request,
                 messages.SUCCESS,
                 get_call_to_action_flash_message(person, new_person=False),
-                extra_tags="safe do-something-else",
+                extra_tags="do-something-else",
             )
 
         return HttpResponseRedirect(
@@ -612,7 +621,7 @@ class NewPersonView(
                 self.request,
                 messages.SUCCESS,
                 get_call_to_action_flash_message(person, new_person=True),
-                extra_tags="safe do-something-else",
+                extra_tags="do-something-else",
             )
 
         return HttpResponseRedirect(
