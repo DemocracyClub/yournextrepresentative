@@ -24,7 +24,7 @@ from django.http import (
 from django.shortcuts import get_object_or_404, render
 from django.template.response import TemplateResponse
 from django.urls import reverse
-from django.utils.html import urlize
+from django.utils.html import format_html, urlize
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.timezone import now
 from django.views.generic import (
@@ -267,18 +267,32 @@ class PhotoReview(GroupRequiredMixin, TemplateView):
     def form_valid(self, form):
         self.queued_image = self.form.process()
         if isinstance(form, PhotoReviewForm):
-            candidate_link = f'<a href="{self.queued_image.person.get_absolute_url()}">{self.queued_image.person.name}</a>'
+            candidate_link = format_html(
+                '<a href="{}">{}</a>',
+                self.queued_image.person.get_absolute_url(),
+                self.queued_image.person.name,
+            )
             message_mapping = {
-                QueuedImage.APPROVED: f"You approved a photo upload for {candidate_link}",
-                QueuedImage.REJECTED: f"You rejected a photo upload for {candidate_link}",
-                QueuedImage.IGNORE: f"You left a photo upload for {candidate_link} in the queue",
-                QueuedImage.UNDECIDED: f"You indicated a photo upload for {candidate_link} should be ignored",
+                QueuedImage.APPROVED: format_html(
+                    "You approved a photo upload for {}", candidate_link
+                ),
+                QueuedImage.REJECTED: format_html(
+                    "You rejected a photo upload for {}", candidate_link
+                ),
+                QueuedImage.IGNORE: format_html(
+                    "You left a photo upload for {} in the queue",
+                    candidate_link,
+                ),
+                QueuedImage.UNDECIDED: format_html(
+                    "You indicated a photo upload for {} should be ignored",
+                    candidate_link,
+                ),
             }
             level_mapping = {QueuedImage.APPROVED: messages.SUCCESS}
             message = message_mapping.get(self.queued_image.decision)
             level = level_mapping.get(self.queued_image.decision, messages.INFO)
             messages.add_message(
-                self.request, level, message, extra_tags="safe photo-review"
+                self.request, level, message, extra_tags="photo-review"
             )
             return HttpResponseRedirect(reverse("photo-review-list"))
         return HttpResponseRedirect(
