@@ -122,7 +122,7 @@ def recent_changes_filter_data(querydict, today=None):
     today = today or timezone.localdate()
     data = querydict.copy()
     if "start_date" not in data:
-        data["start_date"] = (today - relativedelta(months=1)).isoformat()
+        data["start_date"] = (today - relativedelta(weeks=2)).isoformat()
     if "end_date" not in data:
         data["end_date"] = today.isoformat()
     return data
