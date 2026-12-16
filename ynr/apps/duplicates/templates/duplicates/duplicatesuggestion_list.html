@@ -17,7 +17,7 @@
       </ul>
     </div>
     <form>
-      <details {% if filter_obj.data %}open=""{% endif %}>
+      <details {% if filter_obj.is_filtered %}open=""{% endif %}>
         <summary>Advanced filters</summary>
         <div class="ds-advanced-filters">
           <div class="ds-filter-cluster">

@@ -177,6 +177,20 @@ class TestDuplicateSuggestionListFilters(TestUserMixin, TestCase):
             list(response.context["object_list"]), [self.current, self.old]
         )
 
+    def test_advanced_filters_open_only_when_filtered(self):
+        for params, is_open in (
+            ({}, False),
+            ({"page": 1}, False),
+            ({"sort": "oldest"}, True),
+            ({"current_election": "True", "page": 1}, True),
+        ):
+            response = self.client.get(self.url, params)
+            self.assertEqual(
+                '<details open="">' in response.content.decode(),
+                is_open,
+                params,
+            )
+
     def test_filters_preserved_in_pagination(self):
         with patch.object(DuplicateSuggestionListView, "paginate_by", 1):
             response = self.client.get(

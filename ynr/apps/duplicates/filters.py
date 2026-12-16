@@ -102,6 +102,14 @@ class DuplicateSuggestionFilter(django_filters.FilterSet):
             | Q(other_person_id__in=current_person_ids)
         )
 
+    @property
+    def is_filtered(self):
+        """
+        True if any filter is applied. Unlike `self.data`, this ignores
+        unrelated params such as `page`.
+        """
+        return any(self.data.get(name) for name in self.filters)
+
     def filter_sort(self, queryset, name, value):
         if value == "oldest":
             return queryset.order_by("created", "pk")
