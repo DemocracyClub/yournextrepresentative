@@ -10,7 +10,7 @@
       <ul>
         <li id="filter-label" class="ds-filter-label" aria-hidden="true">Filter:</li>
         {% url "duplicate-list" as duplicate_list_url %}
-        <li><a href="{{ duplicate_list_url }}" {% if request.get_full_path == duplicate_list_url %}aria-current="true" {% endif %}>All</a></li>
+        <li><a href="{{ duplicate_list_url }}" {% if not filter_obj.is_filtered %}aria-current="true" {% endif %}>All</a></li>
         {% for shortcut in shortcuts.list %}
           <li><a href="{{ duplicate_list_url }}?{{ shortcut.querystring }}" {% if shortcut.active %}aria-current="true" {% endif %}>{{ shortcut.label }}</a></li>
         {% endfor %}

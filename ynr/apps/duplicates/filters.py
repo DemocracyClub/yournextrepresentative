@@ -102,13 +102,23 @@ class DuplicateSuggestionFilter(django_filters.FilterSet):
             | Q(other_person_id__in=current_person_ids)
         )
 
+    def __init__(self, data=None, *args, **kwargs):
+        # Keep the submitted params so we can tell what the user chose,
+        # as opposed to the default sort we add so that it renders selected
+        self.submitted_data = data
+        if data is not None:
+            data = data.copy()
+            if not data.get("sort"):
+                data["sort"] = "newest"
+        super().__init__(data, *args, **kwargs)
+
     @property
     def is_filtered(self):
         """
         True if any filter is applied. Unlike `self.data`, this ignores
         unrelated params such as `page`.
         """
-        return any(self.data.get(name) for name in self.filters)
+        return any(self.submitted_data.get(name) for name in self.filters)
 
     def filter_sort(self, queryset, name, value):
         if value == "oldest":
@@ -125,7 +135,7 @@ class DuplicateSuggestionFilter(django_filters.FilterSet):
             },
         ]
 
-        query = dict(self.request.GET)
+        query = {k: v for k, v in self.request.GET.lists() if k != "page"}
         shortcuts = {"list": shortcut_list}
         for shortcut in shortcuts["list"]:
             shortcut["querystring"] = urlencode(shortcut["query"], doseq=True)

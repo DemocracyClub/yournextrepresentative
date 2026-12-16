@@ -1,3 +1,4 @@
+import re
 from unittest.mock import patch
 
 from candidates.tests.auth import TestUserMixin
@@ -189,6 +190,35 @@ class TestDuplicateSuggestionListFilters(TestUserMixin, TestCase):
                 '<details open="">' in response.content.decode(),
                 is_open,
                 params,
+            )
+
+    def test_active_shortcut_ignores_page(self):
+        def current_links(**params):
+            html = self.client.get(self.url, params).content.decode()
+            return re.findall(
+                r'<a href="[^"]*" aria-current="true" >([^<]*)<', html
+            )
+
+        self.assertEqual(current_links(), ["All"])
+        self.assertEqual(current_links(page=1), ["All"])
+        self.assertEqual(
+            current_links(current_election="True", page=1),
+            ["In a current election"],
+        )
+
+    def test_default_sort_selected(self):
+        for params, selected in (
+            ({}, "newest"),
+            ({"page": 1}, "newest"),
+            ({"sort": "oldest"}, "oldest"),
+        ):
+            response = self.client.get(self.url, params)
+            html = response.content.decode()
+            self.assertEqual(
+                html.count('aria-current="true" href="?sort='), 1, params
+            )
+            self.assertIn(
+                f'<a aria-current="true" href="?sort={selected}">', html
             )
 
     def test_filters_preserved_in_pagination(self):
