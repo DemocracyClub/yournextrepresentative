@@ -347,7 +347,7 @@ class LockBallotView(GroupRequiredMixin, UpdateView):
         messages.error(
             request=self.request,
             message="Locking failed as it looks like the ballot was changed by another user since loading. Please review any new changes before attempting to lock again.",
-            extra_tags="safe ballot-changed",
+            extra_tags="ballot-changed",
         )
         return HttpResponseRedirect(self.object.get_absolute_url())
 

@@ -110,6 +110,6 @@ class RejectSuggestion(GroupRequiredMixin, UpdateView):
             request=self.request,
             level=messages.SUCCESS,
             message=msg,
-            extra_tags="safe do-something-else",
+            extra_tags="do-something-else",
         )
         return response
