@@ -182,4 +182,6 @@ class TestDuplicateSuggestionListFilters(TestUserMixin, TestCase):
             response = self.client.get(
                 self.url, {"election_date": self.old_date}
             )
-        self.assertContains(response, f"?election_date={self.old_date}&page=2")
+        self.assertContains(
+            response, f"?election_date={self.old_date}&amp;page=2"
+        )

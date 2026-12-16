@@ -55,9 +55,6 @@ class DuplicateSuggestionListView(
         context = super().get_context_data(**kwargs)
         context["filter_obj"] = self.filter_obj
         context["shortcuts"] = self.filter_obj.shortcuts
-        query = self.request.GET.copy()
-        query.pop("page", None)
-        context["page_querystring"] = query.urlencode()
         object_list = context["object_list"]
 
         pairs = [(obj.person_id, obj.other_person_id) for obj in object_list]
