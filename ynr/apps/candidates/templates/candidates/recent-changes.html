@@ -21,7 +21,7 @@
       width: 10%;
     }
     .recent-changes .recent-changes-source {
-      width: 15%;
+      width: 22%;
       /* unlike break-word, "anywhere" also reduces the cell's min-content width */
       overflow-wrap: anywhere;
     }
@@ -93,7 +93,11 @@
 
           </td>
 
-          <td class="recent-changes-source">{{ action.source }}</td>
+          <td class="recent-changes-source">
+            <div style="max-height: 15em; overflow-y: auto;">
+              {{ action.source }}
+            </div>
+          </td>
           <td>
             {% if action.flagged_reason %}
               <small style="display:inline-block;max-width:20ch;color:red;">⚠ {{ action.flagged_reason }}</small>
