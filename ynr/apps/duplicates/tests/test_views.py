@@ -38,6 +38,51 @@ class TestDuplicateSuggestionDetailView(TestUserMixin, TestCase):
         self.client.force_login(self.user)
         self.assertEqual(self.client.get(self.url).status_code, 403)
 
+    def test_next_written_to_reject_form(self):
+        self.client.force_login(self.user_who_can_merge)
+        response = self.client.get(self.url, {"next": "/person/1/"})
+        self.assertContains(
+            response, '<input type="hidden" name="next" value="/person/1/">'
+        )
+
+    def test_no_next_field_without_next_param(self):
+        self.client.force_login(self.user_who_can_merge)
+        response = self.client.get(self.url)
+        self.assertNotContains(response, 'name="next"')
+
+    def test_reject_redirects_to_next(self):
+        self.client.force_login(self.user_who_can_merge)
+        response = self.client.post(
+            self.suggestion.get_absolute_reject_url(),
+            {"rejection_reasoning": "No", "next": "/person/1/"},
+        )
+        self.assertRedirects(
+            response, "/person/1/", fetch_redirect_response=False
+        )
+
+    def test_reject_ignores_unsafe_next(self):
+        self.client.force_login(self.user_who_can_merge)
+        response = self.client.post(
+            self.suggestion.get_absolute_reject_url(),
+            {
+                "rejection_reasoning": "No",
+                "next": "https://really-bad-website.com/steal-all-your-data",
+            },
+        )
+        self.assertRedirects(
+            response, reverse("duplicate-list"), fetch_redirect_response=False
+        )
+
+    def test_reject_without_next_goes_to_list(self):
+        self.client.force_login(self.user_who_can_merge)
+        response = self.client.post(
+            self.suggestion.get_absolute_reject_url(),
+            {"rejection_reasoning": "No"},
+        )
+        self.assertRedirects(
+            response, reverse("duplicate-list"), fetch_redirect_response=False
+        )
+
     def test_rejected_suggestion_not_found(self):
         self.suggestion.status = DuplicateSuggestion.NOT_DUPLICATE
         self.suggestion.save()

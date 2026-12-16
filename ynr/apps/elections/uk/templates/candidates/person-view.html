@@ -254,7 +254,7 @@
           <ul>
             {% for suggestion in open_duplicate_suggestions %}
               <li>
-                <a href="{% url 'duplicate-detail' pk=suggestion.pk %}">{{ suggestion.person.name }} ({{ suggestion.person_id }}) and {{ suggestion.other_person.name }} ({{ suggestion.other_person_id }})</a>
+                <a href="{% url 'duplicate-detail' pk=suggestion.pk %}?next={{ person.get_absolute_url|urlencode }}">{{ suggestion.person.name }} ({{ suggestion.person_id }}) and {{ suggestion.other_person.name }} ({{ suggestion.other_person_id }})</a>
               </li>
             {% endfor %}
           </ul>

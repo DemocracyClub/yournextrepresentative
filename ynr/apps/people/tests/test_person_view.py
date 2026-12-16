@@ -213,8 +213,12 @@ class TestPersonViewDuplicateLinks(TestUserMixin, TestCase):
 
     def test_trusted_user_sees_link_on_both_people(self):
         self.client.force_login(self.user_who_can_merge)
-        for response in self.get_person_pages():
-            self.assertContains(response, self.detail_url)
+        for person, response in zip(
+            (self.person, self.other_person), self.get_person_pages()
+        ):
+            self.assertContains(
+                response, f"{self.detail_url}?next={person.get_absolute_url()}"
+            )
 
     def test_untrusted_user_sees_no_link(self):
         self.client.force_login(self.user)
