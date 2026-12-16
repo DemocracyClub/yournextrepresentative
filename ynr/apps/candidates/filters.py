@@ -3,6 +3,9 @@ from urllib.parse import urlencode
 import django_filters
 from candidates.models import LoggedAction
 from candidates.models.db import ActionType, EditType
+from dateutil.relativedelta import relativedelta
+from django import forms
+from django.utils import timezone
 from elections.filters import DSLinkWidget
 from moderation_queue.review_required_helper import REVIEW_TYPES
 
@@ -51,6 +54,16 @@ class LoggedActionAPIFilter(django_filters.FilterSet):
     action_type = django_filters.MultipleChoiceFilter(choices=get_action_types)
 
 
+class RecentChangesFilterForm(forms.Form):
+    def clean(self):
+        cleaned_data = super().clean()
+        start_date = cleaned_data.get("start_date")
+        end_date = cleaned_data.get("end_date")
+        if start_date and end_date and end_date < start_date:
+            self.add_error("end_date", "End date can't be before start date")
+        return cleaned_data
+
+
 class LoggedActionRecentChangesFilter(django_filters.FilterSet):
     """
     For filtering the recent changes page
@@ -58,6 +71,7 @@ class LoggedActionRecentChangesFilter(django_filters.FilterSet):
 
     class Meta:
         model = LoggedAction
+        form = RecentChangesFilterForm
         fields = [
             "action_type",
             "version_fields",
@@ -92,8 +106,37 @@ class LoggedActionRecentChangesFilter(django_filters.FilterSet):
         label="User name", method="filter_username"
     )
 
+    start_date = django_filters.DateFilter(
+        label="Start date",
+        field_name="created__date",
+        lookup_expr="gte",
+        widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+    )
+
+    end_date = django_filters.DateFilter(
+        label="End date",
+        field_name="created__date",
+        lookup_expr="lte",
+        widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+    )
+
     def filter_username(self, queryset, name, value):
         return queryset.filter(user__username=value)
+
+
+def recent_changes_filter_data(querydict, today=None):
+    """
+    Returns a copy of the query data, defaulting the date range to between
+    1 month ago and today. The defaults are only applied if the date params
+    are absent, so submitting the form with empty dates removes the limit.
+    """
+    today = today or timezone.localdate()
+    data = querydict.copy()
+    if "start_date" not in data:
+        data["start_date"] = (today - relativedelta(weeks=2)).isoformat()
+    if "end_date" not in data:
+        data["end_date"] = today.isoformat()
+    return data
 
 
 def recent_changes_filter_shortcuts(request):

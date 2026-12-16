@@ -2,6 +2,7 @@ import csv
 
 from candidates.filters import (
     LoggedActionRecentChangesFilter,
+    recent_changes_filter_data,
     recent_changes_filter_shortcuts,
 )
 from django.contrib.auth.models import User
@@ -20,9 +21,12 @@ class RecentChangesView(ContributorsMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         actions = self.get_recent_changes_queryset()
         filter = LoggedActionRecentChangesFilter(
-            self.request.GET, queryset=actions
+            recent_changes_filter_data(self.request.GET), queryset=actions
         )
-        paginator = Paginator(filter.qs, 50)
+        # Don't show partially filtered results if the filters are invalid
+        paginator = Paginator(
+            filter.qs if filter.is_valid() else actions.none(), 50
+        )
         page = self.request.GET.get("page")
         context["filter"] = filter
         context["shortcuts"] = recent_changes_filter_shortcuts(self.request)

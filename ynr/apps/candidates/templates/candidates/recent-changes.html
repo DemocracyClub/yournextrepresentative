@@ -20,6 +20,11 @@
     .recent-changes th:first-child {
       width: 10%;
     }
+    .recent-changes .recent-changes-source {
+      width: 22%;
+      /* unlike break-word, "anywhere" also reduces the cell's min-content width */
+      overflow-wrap: anywhere;
+    }
   </style>
   <aside class="ds-filter" aria-labelledby="filter-label" style="margin-bottom: 2em;">
     <div class="ds-filter-cluster">
@@ -32,9 +37,18 @@
       </ul>
     </div>
     <form>
-      <details {% if filter.data %}open=""{% endif %}>
+      <details {% if request.GET %}open=""{% endif %}>
         <summary>Advanced filters</summary>
         <div class="ds-advanced-filters">
+          {% if filter.form.errors %}
+            <div class="form-errors" role="alert" style="color: red; margin-bottom: 1em;">
+              <ul>
+                {% for field_name, errors in filter.form.errors.items %}
+                  {% for error in errors %}<li>{{ error }}</li>{% endfor %}
+                {% endfor %}
+              </ul>
+            </div>
+          {% endif %}
           <div class="ds-filter-cluster">
 
             {% for field in filter.form %}
@@ -88,7 +102,11 @@
 
           </td>
 
-          <td style="overflow: scroll; width: 15%">{{ action.source }}</td>
+          <td class="recent-changes-source">
+            <div style="max-height: 15em; overflow-y: auto;">
+              {{ action.source }}
+            </div>
+          </td>
           <td>
             {% if action.flagged_reason %}
               <small style="display:inline-block;max-width:20ch;color:red;">⚠ {{ action.flagged_reason }}</small>
