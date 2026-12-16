@@ -61,7 +61,7 @@ class BaseSOPNBulkAddView(LoginRequiredMixin, TemplateView):
                 get_add_from_document_cta_flash_message(
                     self.ballot_sopn, self.remaining_posts_for_sopn()
                 ),
-                extra_tags="safe do-something-else",
+                extra_tags="do-something-else",
             )
             return HttpResponseRedirect(self.ballot.get_absolute_url())
         if not hasattr(self.ballot, "rawpeople"):
@@ -518,7 +518,7 @@ class BulkAddSOPNConfirmView(BaseSOPNBulkAddView):
             get_add_from_document_cta_flash_message(
                 self.ballot_sopn, self.remaining_posts_for_sopn()
             ),
-            extra_tags="safe do-something-else",
+            extra_tags="do-something-else",
         )
 
         remaining_qs = self.remaining_posts_for_sopn().exclude(

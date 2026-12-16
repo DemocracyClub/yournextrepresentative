@@ -534,7 +534,7 @@ class UpdatePersonView(LoginRequiredMixin, ProcessInlineFormsMixin, UpdateView):
                 self.request,
                 messages.SUCCESS,
                 get_call_to_action_flash_message(person, new_person=False),
-                extra_tags="safe do-something-else",
+                extra_tags="do-something-else",
             )
 
         return HttpResponseRedirect(
@@ -621,7 +621,7 @@ class NewPersonView(
                 self.request,
                 messages.SUCCESS,
                 get_call_to_action_flash_message(person, new_person=True),
-                extra_tags="safe do-something-else",
+                extra_tags="do-something-else",
             )
 
         return HttpResponseRedirect(
