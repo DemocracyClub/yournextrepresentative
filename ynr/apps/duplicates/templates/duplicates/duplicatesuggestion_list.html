@@ -5,6 +5,34 @@
 {% block content %}
   <h1>Review duplicate suggestions</h1>
 
+  <aside class="ds-filter" aria-labelledby="filter-label">
+    <div class="ds-filter-cluster">
+      <ul>
+        <li id="filter-label" class="ds-filter-label" aria-hidden="true">Filter:</li>
+        {% url "duplicate-list" as duplicate_list_url %}
+        <li><a href="{{ duplicate_list_url }}" {% if not filter_obj.is_filtered %}aria-current="true" {% endif %}>All</a></li>
+        {% for shortcut in shortcuts.list %}
+          <li><a href="{{ duplicate_list_url }}?{{ shortcut.querystring }}" {% if shortcut.active %}aria-current="true" {% endif %}>{{ shortcut.label }}</a></li>
+        {% endfor %}
+      </ul>
+    </div>
+    <form>
+      <details {% if filter_obj.is_filtered %}open=""{% endif %}>
+        <summary>Advanced filters</summary>
+        <div class="ds-advanced-filters">
+          <div class="ds-filter-cluster">
+            {% for field in filter_obj.form.visible_fields %}
+              <ul aria-labelledby="adv-filter-label-{{ forloop.counter }}">
+                <li id="adv-filter-label-{{ forloop.counter }}" class="ds-filter-label" aria-hidden="true">{{ field.label }}:</li>
+                {{ field }}
+              </ul>
+            {% endfor %}
+          </div>
+        </div>
+      </details>
+    </form>
+  </aside>
+
   {% for object in object_list %}
     {% include "duplicates/includes/_suggestion.html" %}
   {% empty %}
@@ -14,8 +42,8 @@
   <div class="pagination">
     <span class="step-links">
       {% if page_obj.has_previous %}
-        <a href="?page=1">&laquo; first</a>
-        <a href="?page={{ page_obj.previous_page_number }}">previous</a>
+        <a href="{% querystring page=1 %}">&laquo; first</a>
+        <a href="{% querystring page=page_obj.previous_page_number %}">previous</a>
       {% endif %}
 
       <span class="current">
@@ -23,8 +51,8 @@
       </span>
 
       {% if page_obj.has_next %}
-        <a href="?page={{ page_obj.next_page_number }}">next</a>
-        <a href="?page={{ page_obj.paginator.num_pages }}">last &raquo;</a>
+        <a href="{% querystring page=page_obj.next_page_number %}">next</a>
+        <a href="{% querystring page=page_obj.paginator.num_pages %}">last &raquo;</a>
       {% endif %}
     </span>
   </div>

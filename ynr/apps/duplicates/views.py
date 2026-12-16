@@ -7,6 +7,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.generic import DetailView, ListView, UpdateView
 from popolo.models import Membership
 
+from .filters import DuplicateSuggestionFilter
 from .forms import RejectionForm
 from .helpers import get_previous_rejections
 from .models import DuplicateSuggestion
@@ -42,8 +43,19 @@ class DuplicateSuggestionListView(
     required_group_name = TRUSTED_TO_MERGE_GROUP_NAME
     paginate_by = 50
 
+    def get_queryset(self):
+        self.filter_obj = DuplicateSuggestionFilter(
+            data=self.request.GET,
+            queryset=super().get_queryset().order_by("-created", "-pk"),
+            request=self.request,
+        )
+        return self.filter_obj.qs
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        context["filter_obj"] = self.filter_obj
+        context["shortcuts"] = self.filter_obj.shortcuts
+        context["next_url"] = self.request.get_full_path()
         object_list = context["object_list"]
 
         pairs = [(obj.person_id, obj.other_person_id) for obj in object_list]
